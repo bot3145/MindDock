@@ -1,0 +1,17 @@
+# 依赖与构建产物（仅仓库根目录下的构建输出；public/vendor 下的 dist 目录是第三方查看器的发布包，不是构建产物）
+node_modules/
+/dist/
+/dist-electron/
+/release/
+/.buildtmp/
+/.tmp-tests/
+tests/engine/.cross-build/
+
+# 本地运行数据与临时文件
+.dev-userdata/
+.probe/
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db

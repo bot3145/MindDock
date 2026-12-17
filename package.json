@@ -1,0 +1,66 @@
+{
+  "name": "minddock",
+  "productName": "MindDock 知坞",
+  "private": true,
+  "version": "4.1.2",
+  "description": "MindDock 知坞 — 明文笔记工作台（Electron + React + TS，引擎内核 @joplin/lib）",
+  "license": "AGPL-3.0-or-later",
+  "author": "MindDock contributors",
+  "homepage": "https://github.com/bot3145/MindDock#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bot3145/MindDock.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bot3145/MindDock/issues"
+  },
+  "main": "dist-electron/main.cjs",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "app": "node scripts/launch.mjs",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test3": "node scripts/test3.mjs",
+    "dist": "electron-builder --config electron-builder.yml"
+  },
+  "dependencies": {
+    "@codemirror/lang-markdown": "^6.3.2",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/legacy-modes": "^6.5.0",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.36.6",
+    "@file-viewer/preset-all": "^3.3.5",
+    "@file-viewer/react": "^3.3.5",
+    "@file-viewer/vite-plugin": "^3.3.5",
+    "@joplin/lib": "3.7.4",
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "chokidar": "^4.0.3",
+    "codemirror": "^6.0.2",
+    "koffi": "^3.3.8",
+    "markdown-it": "^13.0.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "styled-components": "^6.1.13",
+    "tesseract.js": "^7.0.0",
+    "yaml": "^2.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "electron": "^42.11.18",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.24.0",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^2.1.8"
+  }
+}

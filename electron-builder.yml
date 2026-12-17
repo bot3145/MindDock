@@ -1,0 +1,59 @@
+# MindDock 知坞 v4 打包配置（M14）：NSIS 安装包 + electron-updater 预留
+appId: net.minddock.zhuwu
+productName: MindDock 知坞
+copyright: Copyright © 2026 MindDock contributors
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**            # 渲染产物
+  - dist-electron/**   # main.cjs + preload.cjs
+  - tessdata/**        # OCR 语言包（chi_sim/eng）
+  - "!**/*.map"
+  - "!node_modules/**/{test,__tests__,tests}/**"
+
+# @joplin/lib 源码直发（.ts 与 .js），必须整体进 asar；其原生依赖 sqlite3 未使用可排除
+asar: true
+asarUnpack:
+  - "**/*.node"
+  - "node_modules/koffi/**"
+  - "node_modules/@koromix/**"
+  - "tessdata/**"
+  - "node_modules/tesseract.js/**"
+
+# Windows Hello 验证助手（WinRT UserConsentVerifier）：指纹 / 人脸 / PIN 解锁的系统对话框由它唤起
+# 放在 resources/ 下（asar 外），主进程用 process.resourcesPath 找它
+extraResources:
+  - from: bin/win/minddock-hello-verify.exe
+    to: minddock-hello-verify.exe
+
+extraMetadata:
+  main: dist-electron/main.cjs
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: MindDock 知坞
+  artifactName: MindDock-Setup-${version}.${ext}
+
+# electron-updater（M14 4-7）：general provider，发布源由发布流程注入
+# publish:
+#   provider: generic
+#   url: https://example.com/minddock/releases/
+
+# 打包产物完整性标签修正（Chromium 沙箱要求 Medium；低完整性会让应用启动即崩 0x80000003）
+afterPack: scripts/after-pack.mjs
+afterAllArtifactBuild: scripts/after-artifact.mjs
+
+npmRebuild: false
+nodeGypRebuild: false

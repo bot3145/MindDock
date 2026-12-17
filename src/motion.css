@@ -1,0 +1,312 @@
+/* ============================================================
+   MindDock 知坞 交互动效规范（交互动效提示词.md 10 条）
+   1 液态玻璃选中  2 聚光  3 边缘流光  4 点击展开放大  5 玻璃停靠栏
+   6 数据唤醒      7 模块自由拖动  8 信息流加载  9 3D 透视轮播  10 粘性融合
+   ============================================================ */
+
+/* —— 动效曲线（样式设计方案.md：fast 120 / base 180 / slow 300，标准曲线 .32,.72,0,1）—— */
+:root {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 300ms;
+  --dur-s: 160ms;
+  --dur-m: 260ms;
+  --dur-l: 420ms;
+}
+
+/* ---------- 1. 液态玻璃选中：滑动玻璃胶囊 ---------- */
+.capsule-layer { position: relative; }
+/* 胶囊是选中背景层：其余内容需定位绘制在其上层，
+   否则 absolute 胶囊（渐变 + backdrop blur）会盖住未定位的文字 */
+.capsule-layer > *:not(.glass-capsule) { position: relative; }
+.glass-capsule {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    0 4px 14px rgba(64, 156, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  opacity: 0;
+  transition:
+    transform var(--dur-m) var(--spring),
+    height var(--dur-m) var(--spring),
+    opacity var(--dur-s) ease;
+  will-change: transform, height;
+}
+.glass-capsule.on { opacity: 1; }
+.glass-capsule.stretch { transition: transform var(--dur-m) var(--ease-out), height var(--dur-m) var(--ease-out), opacity var(--dur-s) ease; }
+
+/* 胶囊滑入/滑出时的拉长（沿移动方向） */
+.glass-capsule.stretch-y { transform-origin: center; }
+
+/* 暗色主题：白玻璃改为低透明白（v4.1 主题修复——否则选中胶囊在暗色下刺眼） */
+:root[data-theme='dark'] .glass-capsule {
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* ---------- 2. 聚光：磨砂玻璃卡片 + 光斑跟随 + 边缘局部提亮 + ≤4° 倾斜 ---------- */
+.spotlight {
+  position: relative;
+  overflow: hidden;
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform var(--dur-s) var(--ease-out);
+  will-change: transform;
+}
+.spotlight.tilt-live { transition: transform 60ms linear; }
+.spotlight::before {
+  /* 边缘局部提亮：环形 mask，径向光斑跟随光标（设计稿 240×160 配方） */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(240px 160px at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.85), transparent 65%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity var(--dur-base) ease;
+  pointer-events: none;
+  z-index: 3;
+}
+.spotlight::after {
+  /* 卡内柔和径向光斑 */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(240px 160px at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.4), transparent 65%);
+  opacity: 0;
+  transition: opacity var(--dur-base) ease;
+  pointer-events: none;
+  z-index: 2;
+}
+/* v4.1.2：卡片不做 hover 聚光/变色（用户验收要求）；锁定态连光斑也不出现 */
+.spotlight.locked::before, .spotlight.locked::after { opacity: 0; }
+
+/* ---------- 3. 边缘流光（Border Beam）---------- */
+@keyframes md-beam {
+  to { --beam-angle: 360deg; }
+}
+@property --beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.beam { position: relative; }
+.beam::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--beam-angle), transparent 0deg, transparent 300deg, var(--accent) 340deg, #ffffff 355deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: md-beam 2.8s linear infinite;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* ---------- 4. 点击展开放大 ---------- */
+@keyframes md-pop-in {
+  from { transform: scale(0.92) translateY(6px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
+}
+@keyframes md-pop-out {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.94) translateY(4px); opacity: 0; }
+}
+.pop-in { animation: md-pop-in var(--dur-m) var(--spring) both; }
+.pop-out { animation: md-pop-out var(--dur-s) ease both; }
+/* 展开态卡片：圆角收紧，内容渐入 */
+.card-shell.expanded { border-radius: 14px; }
+.card-shell.expanded .card-body { animation: md-pop-in var(--dur-m) var(--ease-out) both; }
+
+/* ---------- 5. 玻璃停靠栏 ---------- */
+.dock-glass {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 12px 40px rgba(0, 0, 0, 0.35);
+  transition: gap var(--dur-m) var(--ease-out);
+}
+.dock-glass .dock-icon { position: relative; width: 46px; }
+.dock-glass .dock-icon .glyph-bubble {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--on-accent);
+  background: linear-gradient(150deg, var(--accent), var(--accent-hover));
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transform: scale(var(--dock-scale, 1)) translateY(var(--dock-lift, 0px));
+  transition: transform 180ms var(--spring);
+  transform-origin: bottom center;
+  will-change: transform;
+}
+/* 名称悬浮显示在图标上方 */
+.dock-glass .dock-name {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) scale(0.9);
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(20, 22, 28, 0.82);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms var(--spring);
+}
+.dock-glass .dock-icon:hover .dock-name { opacity: 1; transform: translateX(-50%) scale(1); }
+
+/* ---------- 8. 信息流加载：骨架屏 + 斜向光带 1.5s 扫描 + 依次浮现 ---------- */
+@keyframes md-sweep {
+  from { background-position: -180% 0; }
+  to { background-position: 180% 0; }
+}
+.skel {
+  border-radius: 8px;
+  background:
+    linear-gradient(100deg, rgba(128, 138, 155, 0.14) 42%, rgba(128, 138, 155, 0.30) 50%, rgba(128, 138, 155, 0.14) 58%)
+    rgba(128, 138, 155, 0.12);
+  background-size: 220% 100%;
+  animation: md-sweep 1.5s linear infinite;
+}
+.skel.row { height: 44px; margin: 8px 10px; }
+.skel.avatar { width: 30px; height: 30px; border-radius: 50%; flex: none; }
+.skel.title-bar { height: 12px; border-radius: 6px; }
+.skel.img { height: 52px; border-radius: 8px; }
+
+@keyframes md-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.stagger-in > * {
+  animation: md-rise var(--dur-m) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+/* ---------- 9. 3D 透视轮播（Cover Flow）---------- */
+.coverflow {
+  position: relative;
+  perspective: 700px;
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.coverflow .cf-item {
+  position: absolute;
+  width: 62%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22);
+  transform: translateX(calc(var(--cf-x) * 58%)) translateZ(calc(-1px * var(--cf-d))) rotateY(calc(var(--cf-x) * -36deg)) scale(calc(1 - var(--cf-d) * 0.16));
+  transition: transform 320ms var(--spring), opacity 320ms ease;
+  cursor: pointer;
+  will-change: transform;
+}
+.coverflow .cf-item.side { opacity: 0.55; }
+.coverflow .cf-item .cf-title { font-weight: 600; font-size: 13px; }
+.coverflow .cf-item .cf-path { color: var(--muted); font-size: 11px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- 10. 粘性融合（gooey）：SVG 滤镜由组件注入，拖动时套用 ---------- */
+.gooey-layer { filter: url(#md-gooey); }
+.gooey-layer .dock-icon { filter: none; }
+
+/* ---------- 6. 数据唤醒：指标依次出现（配合 useCountUp）---------- */
+@keyframes md-metric-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.metric { animation: md-metric-in var(--dur-m) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 90ms); }
+.bar-grow { transform-origin: left center; animation: md-bar-grow 700ms var(--spring) both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes md-bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ---------- 7. 模块自由拖动：拖起悬浮放大，落点弹性吸附 ---------- */
+.card-shell.dragging {
+  transition: transform 120ms ease;
+  transform: scale(1.03);
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.35));
+}
+.card-shell.snap-elastic {
+  transition: transform 220ms var(--spring);
+  transform: scale(1);
+}
+
+/* ---------- 通用：禁用动效偏好 ----------
+   覆盖清单（与上方 10 条动效一一对应）：
+   1 液态玻璃胶囊 .glass-capsule / .glass-capsule.stretch
+   2 聚光 .spotlight（含 ::before / ::after、.tilt-live）
+   3 边缘流光 .beam::after
+   4 展开放大 .pop-in / .pop-out / .card-shell.expanded .card-body
+   5 玻璃停靠栏 .dock-glass / .glyph-bubble / .dock-name
+   6 数据唤醒 .metric / .bar-grow（useCountUp 已在 JS 层处理 reduced）
+   7 拖动 .card-shell.dragging / .card-shell.snap-elastic
+   8 信息流 .skel / .stagger-in > *
+   9 透视轮播 .coverflow .cf-item
+   附：styles.css 中引用 md-pop-in 的面板/菜单/对话框，.cf-dot、.scrollhud-dot 脉冲等
+   策略：一次性动画瞬间到终态（保留 fill 终态，避免卡在入场态）；
+   无限循环装饰动画直接停用；过渡时长压到 0.01ms，但不清空 transform——
+   否则 .cf-item / .glass-capsule / .dock-name 等依赖 transform 的定位会错乱。
+----------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  /* 无限循环装饰动效：直接停用（无终态语义） */
+  .beam::after, .skel, .scrollhud-dot { animation: none !important; }
+  /* 聚光倾斜（≤4° 光标跟随）属位移类动效，reduced 下不倾斜 */
+  .spotlight { transform: none !important; }
+}
