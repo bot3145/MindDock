@@ -127,8 +127,21 @@ export interface VaultStatusT {
   helloEnabled: boolean;
 }
 
+export interface UpdaterStatusT {
+  supported: boolean;
+  state: 'unsupported' | 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'not-available' | 'error';
+  currentVersion: string;
+  version: string | null;
+  percent: number;
+  message: string | null;
+  lastCheck: number | null;
+}
+
 export const api = {
   appInfo: () => call<{ version: string; platform: string; dataDir: string }>('app_info'),
+  updaterStatus: () => call<UpdaterStatusT>('updater_status'),
+  updaterCheck: () => call<UpdaterStatusT>('updater_check'),
+  updaterInstall: () => call<{ ok: boolean; error?: string }>('updater_install'),
   vaultStatus: () => call<{ initialized: boolean; root: string; noteCount: number; folderCount: number; resourceCount: number; conflicts?: number }>('vault_status'),
   vaultChooseDir: () => call<string | null>('vault_choose_dir'),
   vaultInit: (root: string) => call<{ initialized: boolean; root: string; noteCount: number }>('vault_init', { root }),

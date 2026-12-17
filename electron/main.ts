@@ -17,6 +17,7 @@ import { engine, ai } from './engine/engine';
 import { EngineVaultPort } from './engine/vaultPort';
 import { VaultService } from './vault/vault';
 import { loadAppSettings, themeBackgroundColor } from './services/appSettings';
+import { initUpdater } from './services/updater';
 import type { IpcContext } from './ipc';
 import type { CardKind } from '../shared/types';
 
@@ -369,6 +370,8 @@ async function bootstrap(): Promise<void> {
   } catch (e) {
     startupLog('bootstrap: mcp apply failed ' + String((e as Error).message).slice(0, 150));
   }
+  // 自动更新：正式打包态启动 10 秒后检查一次，之后每 4 小时检查；发现新版本自动下载
+  initUpdater(broadcast, (m) => startupLog(m));
   startupLog('bootstrap: done');
 }
 

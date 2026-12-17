@@ -218,6 +218,66 @@ interface AiConfigT {
   keyHint: string | null;
 }
 
+/** 「关于」页里的自动更新：显示当前状态 / 手动检查 / 下载完成后立即重启并安装 */
+function UpdaterSection(): React.ReactElement {
+  const [st, setSt] = useState<import('../ipc').UpdaterStatusT | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    void api.updaterStatus().then(setSt).catch(() => undefined);
+    const off = window.api.onEvent((ev) => {
+      if (ev.channel === 'updater:status') setSt((ev.payload ?? null) as import('../ipc').UpdaterStatusT | null);
+    }, ['updater:status']);
+    return off;
+  }, []);
+  const check = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      setSt(await api.updaterCheck());
+    } catch (e) {
+      setMsg('检查更新失败：' + (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const install = async () => {
+    setMsg(null);
+    try {
+      const r = await api.updaterInstall();
+      if (!r.ok) setMsg(r.error ?? '暂时不能安装更新');
+    } catch (e) {
+      setMsg('安装更新失败：' + (e as Error).message);
+    }
+  };
+  const text = (() => {
+    if (!st) return '…';
+    if (!st.supported) return '开发模式（正式安装版启用）';
+    if (st.state === 'checking') return '正在检查更新…';
+    if (st.state === 'not-available') return '当前已是最新版本';
+    if (st.state === 'available' || st.state === 'downloading') return `正在下载新版本 v${st.version ?? ''}：${st.percent}%`;
+    if (st.state === 'downloaded') return `新版本 v${st.version ?? ''} 已下载，重启后生效`;
+    if (st.state === 'error') return st.message ?? '检查更新失败';
+    return '尚未检查';
+  })();
+  const running = busy || !!st && (st.state === 'checking' || st.state === 'available' || st.state === 'downloading');
+  return (
+    <>
+      <div className="settings-kv"><span className="k">自动更新</span><span className="v">{text}</span></div>
+      {st?.supported && (
+        <div className="settings-actions">
+          <button disabled={running} onClick={() => void check()}>检查更新</button>
+          {st.state === 'downloaded' && (
+            <button className="primary" onClick={() => void install()}>立即重启并安装</button>
+          )}
+        </div>
+      )}
+      <div className="settings-sub">正式安装版启动后自动检查更新（每 4 小时一次），发现新版本自动下载，退出时自动安装。</div>
+      {msg && <div className="settings-msg err">{msg}</div>}
+    </>
+  );
+}
+
 export function SettingsPanel(p: Props): React.ReactElement {
   const [tab, setTab] = useState<Tab>('appearance');
   const [appSettings, setAppSettings] = useState<AppSettingsT | null>(null);
@@ -435,6 +495,7 @@ export function SettingsPanel(p: Props): React.ReactElement {
                 <h3>关于 MindDock 知坞</h3>
                 <div className="settings-card">
                   <div className="settings-kv"><span className="k">版本</span><span className="v">v{info.version}</span></div>
+                  <UpdaterSection />
                   <div className="settings-kv"><span className="k">平台</span><span className="v">{info.platform}</span></div>
                   <VaultSummary />
                   <div className="settings-sub">明文笔记工作台 · 引擎内核 @joplin/lib。全局只有一个数据目录（「数据目录」标签页），支持一键迁移；Vault 明文目录为唯一事实源，索引层可随时重建。</div>

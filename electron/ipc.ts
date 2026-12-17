@@ -99,6 +99,7 @@ import {
 } from './services/fileVault';
 import { assetsDirOf, assetsLinkOf } from './vault/assets';
 import { McpService, type McpTokenStore } from './services/mcpService';
+import { getUpdaterStatus, checkForUpdates as checkForUpdatesNow, installUpdate } from './services/updater';
 import type { SyncStatus, CardKind, CardRect, DockPosition } from '../shared/types';
 
 export interface IpcContext {
@@ -124,6 +125,11 @@ cmd('app_info', (ctx) => ({
   platform: process.platform,
   dataDir: ctx.paths.mdRoot,
 }));
+
+// ============ 自动更新（electron-updater → GitHub Releases）============
+cmd('updater_status', () => getUpdaterStatus());
+cmd('updater_check', () => checkForUpdatesNow());
+cmd('updater_install', () => installUpdate());
 
 cmd('window_minimize', (ctx) => ctx.mainWindow?.minimize());
 cmd('window_toggle_max', (ctx) => {

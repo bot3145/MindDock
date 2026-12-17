@@ -13,6 +13,7 @@ MindDock 知坞是一个明文笔记工作台：笔记与附件以 Markdown 文�
 - 文件保险库：用主口令加密指定的 Markdown 文件
 - 同步：Joplin Server 或本地目录
 - MCP 服务与 AI 辅助
+- 自动更新：启动后自动检查 GitHub Releases 上的新版本，下载完成后重启安装
 
 ## 下载
 

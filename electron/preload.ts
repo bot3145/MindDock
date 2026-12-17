@@ -26,6 +26,7 @@ const validChannels = new Set([
   'window:maximized-changed', // 主窗口最大化 / 还原（无边框标题栏的按钮图标切换）
   'site-favicon-ready', // 网站图标后台抓取完成（host + dataURL）
   'app:toast', // 主进程发给主界面的提示（长截图保存位置等）
+  'updater:status', // 自动更新状态（检查 / 下载进度 / 下载完成）
 ]);
 
 contextBridge.exposeInMainWorld('api', {

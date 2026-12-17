@@ -46,10 +46,13 @@ nsis:
   shortcutName: MindDock 知坞
   artifactName: MindDock-Setup-${version}.${ext}
 
-# electron-updater（M14 4-7）：general provider，发布源由发布流程注入
-# publish:
-#   provider: generic
-#   url: https://example.com/minddock/releases/
+# electron-updater：发布源 = GitHub Releases（公开仓库 bot3145/MindDock）。
+# 打包时 electron-builder 据此生成 resources/app-update.yml，客户端据此检查并下载更新。
+publish:
+  provider: github
+  owner: bot3145
+  repo: MindDock
+  releaseType: release
 
 # 打包产物完整性标签修正（Chromium 沙箱要求 Medium；低完整性会让应用启动即崩 0x80000003）
 afterPack: scripts/after-pack.mjs
