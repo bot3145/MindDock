@@ -264,6 +264,7 @@ function UpdaterSection(): React.ReactElement {
   return (
     <>
       <div className="settings-kv"><span className="k">自动更新</span><span className="v">{text}</span></div>
+      <div className="settings-kv"><span className="k">上次检查</span><span className="v">{st?.lastCheck ? new Date(st.lastCheck).toLocaleString() : '—'}</span></div>
       {st?.supported && (
         <div className="settings-actions">
           <button disabled={running} onClick={() => void check()}>检查更新</button>

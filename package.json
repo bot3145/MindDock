@@ -2,7 +2,7 @@
   "name": "minddock",
   "productName": "MindDock 知坞",
   "private": true,
-  "version": "4.1.3",
+  "version": "4.1.4",
   "description": "MindDock 知坞 — 明文笔记工作台（Electron + React + TS，引擎内核 @joplin/lib）",
   "license": "AGPL-3.0-or-later",
   "author": "MindDock contributors",
